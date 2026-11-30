@@ -1,0 +1,66 @@
+services:
+  api:
+    build: .
+    container_name: cohort-insights-api
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: Cohort Insights API
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DB_NAME: ${MONGODB_DB_NAME:-cohort_insights}
+      REDIS_URL: redis://redis:6379/0
+      REDIS_SOCKET_TIMEOUT_SECONDS: ${REDIS_SOCKET_TIMEOUT_SECONDS:-1.0}
+      RATE_LIMIT_MAX_ACTIVE_JOBS: ${RATE_LIMIT_MAX_ACTIVE_JOBS:-3}
+      RATE_LIMIT_KEY_TTL_SECONDS: ${RATE_LIMIT_KEY_TTL_SECONDS:-3600}
+      CONTENT_CACHE_TTL_SECONDS: ${CONTENT_CACHE_TTL_SECONDS:-86400}
+      PARTNER_API_KEY: ${PARTNER_API_KEY:-partner-secret-key-change-me}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      STAGE1_MIN_SECONDS: ${STAGE1_MIN_SECONDS:-10.0}
+      STAGE1_MAX_SECONDS: ${STAGE1_MAX_SECONDS:-20.0}
+      STAGE1_FAILURE_PROB: ${STAGE1_FAILURE_PROB:-0.10}
+      STAGE2_MIN_SECONDS: ${STAGE2_MIN_SECONDS:-5.0}
+      STAGE2_MAX_SECONDS: ${STAGE2_MAX_SECONDS:-15.0}
+      STAGE2_FAILURE_PROB: ${STAGE2_FAILURE_PROB:-0.10}
+      MAX_STAGE_RETRIES: ${MAX_STAGE_RETRIES:-2}
+      RETRY_BASE_DELAY_SECONDS: ${RETRY_BASE_DELAY_SECONDS:-1.0}
+      RETRY_MAX_DELAY_SECONDS: ${RETRY_MAX_DELAY_SECONDS:-8.0}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7.0
+    container_name: cohort-insights-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: cohort-insights-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  redis_data:
